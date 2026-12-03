@@ -62,8 +62,9 @@ final class Spotlight {
     }
 
     static func predicate(for search: SearchQuery) -> NSPredicate {
+        // NSMetadataQuery rejects AND/OR groups holding a single predicate, so unwrap those.
         func any(_ predicates: [NSPredicate]) -> NSPredicate {
-            NSCompoundPredicate(orPredicateWithSubpredicates: predicates)
+            predicates.count == 1 ? predicates[0] : NSCompoundPredicate(orPredicateWithSubpredicates: predicates)
         }
         var all: [NSPredicate] = search.terms.map {
             NSPredicate(format: "%K LIKE[cd] %@", NSMetadataItemFSNameKey, "*\($0)*")
@@ -88,6 +89,6 @@ final class Spotlight {
         if let since = search.modifiedSince {
             all.append(NSPredicate(format: "%K >= %@", NSMetadataItemFSContentChangeDateKey, since as NSDate))
         }
-        return NSCompoundPredicate(andPredicateWithSubpredicates: all)
+        return all.count == 1 ? all[0] : NSCompoundPredicate(andPredicateWithSubpredicates: all)
     }
 }

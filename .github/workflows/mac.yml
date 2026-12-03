@@ -68,6 +68,7 @@ jobs:
           shot 2-preview -folder "$demo" -select Notes.txt -preview YES
           shot 3-search -folder "$demo" -search "kind:image"
           shot 4-home
+          shot 5-search-combined -folder "$demo" -search "ext:txt,pdf modified:1d"
           cp ~/Library/Logs/DiagnosticReports/Seek* shots/ 2>/dev/null || true
           # Uncaught exception reasons go to the unified log, not stderr.
           log show --last 5m --style compact --predicate 'process == "Seek" AND messageType >= error' > shots/system.log 2>&1 || true
