@@ -38,7 +38,14 @@ final class Browser {
             self?.searchResults = items
             self?.isGathering = isGathering
         }
+        // Launch arguments (`-folder ~/x -select a.txt -preview YES -search kind:pdf`) let CI open a scene to screenshot.
+        let launch = UserDefaults.standard
+        if let path = launch.string(forKey: "folder") { folder = URL(filePath: NSString(string: path).expandingTildeInPath) }
         reload()
+        if let name = launch.string(forKey: "select") { selection = [folder.appending(path: name).path] }
+        showPreview = launch.bool(forKey: "preview")
+        searchText = launch.string(forKey: "search") ?? ""
+        runSearch()  // didSet doesn't run inside init
     }
 
     // MARK: What the list shows

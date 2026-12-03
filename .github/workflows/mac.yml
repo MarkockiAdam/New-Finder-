@@ -1,0 +1,88 @@
+# Builds and tests Seek on a real Mac, takes screenshots of the running app,
+# and publishes logs + screenshots to the `ci-results` branch so they can be read without a Mac.
+name: Mac
+
+on:
+  push:
+    branches-ignore: [ci-results]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash  # explicit bash adds pipefail, so `| tee` keeps the real exit code
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        id: build
+        run: |
+          swift --version 2>&1 | tee toolchain.log
+          swift build 2>&1 | tee build.log
+
+      - name: Test
+        id: test
+        if: steps.build.outcome == 'success'
+        run: swift test 2>&1 | tee test.log
+
+      - name: Screenshots
+        id: shots
+        if: steps.build.outcome == 'success'
+        run: |
+          demo="$HOME/SeekDemo"
+          mkdir -p "$demo/Projects" "$demo/Photos" "$demo/Tax 2026" shots
+          printf 'Ideas for Seek\n\n- dual pane\n- command palette\n' > "$demo/Notes.txt"
+          printf 'print("hello")\n' > "$demo/Projects/hello.swift"
+          cupsfilter "$demo/Notes.txt" > "$demo/Tax 2026/Invoice.pdf" 2>/dev/null || true
+          sips -s format png /System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/GenericFolderIcon.icns \
+            --out "$demo/Photos/Folder.png" >/dev/null 2>&1 || true
+          sudo mdutil -i on / >/dev/null 2>&1 || true
+          mdimport "$demo" 2>/dev/null || true
+
+          app="$(swift build --show-bin-path)/Seek"
+          shot() {
+            local name=$1; shift
+            "$app" "$@" > "shots/$name.log" 2>&1 &
+            local pid=$!
+            sleep 8
+            screencapture -x "shots/$name.png"
+            kill "$pid" 2>/dev/null || true
+            sleep 1
+          }
+          shot 1-folder -folder "$demo"
+          shot 2-preview -folder "$demo" -select Notes.txt -preview YES
+          shot 3-search -folder "$demo" -search "kind:image"
+          shot 4-home
+
+      - name: Publish results to ci-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          cp *.log out/ 2>/dev/null || true
+          cp -R shots out/ 2>/dev/null || true
+          {
+            echo "commit: ${GITHUB_SHA}"
+            echo "branch: ${GITHUB_REF_NAME}"
+            echo "build: ${{ steps.build.outcome }}"
+            echo "test: ${{ steps.test.outcome }}"
+            echo "screenshots: ${{ steps.shots.outcome }}"
+          } > out/summary.txt
+          cd out
+          git init -q -b ci-results
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -qm "Results for ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-results
