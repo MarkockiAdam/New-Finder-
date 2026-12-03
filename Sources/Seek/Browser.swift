@@ -38,6 +38,7 @@ final class Browser {
             self?.searchResults = items
             self?.isGathering = isGathering
         }
+        spotlight.onError = { [weak self] message in self?.alert = message }
         // Launch arguments (`-folder ~/x -select a.txt -preview YES -search kind:pdf`) let CI open a scene to screenshot.
         let launch = UserDefaults.standard
         if let path = launch.string(forKey: "folder") { folder = URL(filePath: NSString(string: path).expandingTildeInPath) }

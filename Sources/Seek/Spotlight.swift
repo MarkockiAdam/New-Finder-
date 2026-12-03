@@ -1,5 +1,6 @@
 import Foundation
 import SeekCore
+import SeekObjC
 
 /// Live Spotlight search across every indexed disk, or inside one folder.
 @MainActor
@@ -8,22 +9,32 @@ final class Spotlight {
     static let limit = 2_000
 
     var onResults: (_ items: [FileItem], _ isGathering: Bool) -> Void = { _, _ in }
+    var onError: (_ message: String) -> Void = { _ in }
 
     private var query: NSMetadataQuery?
     private var observers: [NSObjectProtocol] = []
 
-    /// A fresh query per search: a stopped NSMetadataQuery can't be reconfigured and restarted.
+    /// A fresh query per search, so no state carries over from the last one.
     func search(_ search: SearchQuery, in folder: URL?) {
         stop()
         let query = NSMetadataQuery()
-        query.predicate = Self.predicate(for: search)
-        if let folder {
-            query.searchScopes = [folder]
-        } else {
-            query.searchScopes = [NSMetadataQueryLocalComputerScope]
+        // NSMetadataQuery raises Objective-C exceptions on input it dislikes; report them instead of crashing.
+        if let exception = SeekCatchException({
+            query.predicate = Self.predicate(for: search)
+            if let folder {
+                query.searchScopes = [folder]
+            } else {
+                query.searchScopes = [NSMetadataQueryLocalComputerScope]
+            }
+            // Most recently used first: the best guess at "the file I meant" until the user picks a column.
+            query.sortDescriptors = [NSSortDescriptor(key: "kMDItemLastUsedDate", ascending: false)]
+        }) {
+            let message = "Spotlight couldn’t run this search: \(exception.reason ?? exception.name.rawValue)"
+            FileHandle.standardError.write(Data((message + "\n").utf8))
+            onResults([], false)
+            onError(message)
+            return
         }
-        // Most recently used first: the best guess at "the file I meant" until the user picks a column.
-        query.sortDescriptors = [NSSortDescriptor(key: "kMDItemLastUsedDate", ascending: false)]
         observers = [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate].map { name in
             NotificationCenter.default.addObserver(forName: name, object: query, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.publish() }
