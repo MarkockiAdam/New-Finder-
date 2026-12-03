@@ -44,8 +44,7 @@ final class Browser {
         reload()
         if let name = launch.string(forKey: "select") { selection = [folder.appending(path: name).path] }
         showPreview = launch.bool(forKey: "preview")
-        searchText = launch.string(forKey: "search") ?? ""
-        runSearch()  // didSet doesn't run inside init
+        searchText = launch.string(forKey: "search") ?? ""  // @Observable runs didSet even here, starting the search
     }
 
     // MARK: What the list shows

@@ -9,36 +9,40 @@ final class Spotlight {
 
     var onResults: (_ items: [FileItem], _ isGathering: Bool) -> Void = { _, _ in }
 
-    private let query = NSMetadataQuery()
+    private var query: NSMetadataQuery?
+    private var observers: [NSObjectProtocol] = []
 
-    init() {
-        // Most recently used first: the best guess at "the file I meant" until the user picks a column.
-        query.sortDescriptors = [NSSortDescriptor(key: "kMDItemLastUsedDate", ascending: false)]
-        // Lives as long as its window's Browser, so the observers are never removed.
-        for name in [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
-            _ = NotificationCenter.default.addObserver(forName: name, object: query, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.publish() }
-            }
-        }
-    }
-
+    /// A fresh query per search: a stopped NSMetadataQuery can't be reconfigured and restarted.
     func search(_ search: SearchQuery, in folder: URL?) {
-        query.stop()
+        stop()
+        let query = NSMetadataQuery()
         query.predicate = Self.predicate(for: search)
         if let folder {
             query.searchScopes = [folder]
         } else {
             query.searchScopes = [NSMetadataQueryLocalComputerScope]
         }
-        query.start()
+        // Most recently used first: the best guess at "the file I meant" until the user picks a column.
+        query.sortDescriptors = [NSSortDescriptor(key: "kMDItemLastUsedDate", ascending: false)]
+        observers = [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: query, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.publish() }
+            }
+        }
+        self.query = query
         onResults([], true)
+        query.start()
     }
 
     func stop() {
-        query.stop()
+        query?.stop()
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers = []
+        query = nil
     }
 
     private func publish() {
+        guard let query else { return }
         query.disableUpdates()
         defer { query.enableUpdates() }
         let count = min(query.resultCount, Self.limit)
