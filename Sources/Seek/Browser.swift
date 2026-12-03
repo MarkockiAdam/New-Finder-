@@ -166,7 +166,7 @@ final class Browser {
 
     func openInTerminal(_ url: URL) {
         let terminal = URL(filePath: "/System/Applications/Utilities/Terminal.app")
-        NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: .init())
+        NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
     }
 
     func copyPaths(_ ids: Set<FileItem.ID>? = nil) {
