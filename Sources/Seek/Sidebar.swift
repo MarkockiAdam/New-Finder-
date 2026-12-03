@@ -77,7 +77,8 @@ struct Volume: Identifiable {
             .volumeLocalizedNameKey, .volumeAvailableCapacityForImportantUsageKey, .volumeIsInternalKey, .volumeIsEjectableKey,
         ]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
-        return urls.map { url in
+        // macOS mounts its own internals (Cryptexes, Preboot) under /System/Volumes; they aren't the user's disks.
+        return urls.filter { !$0.path.hasPrefix("/System/Volumes/") }.map { url in
             let values = try? url.resourceValues(forKeys: Set(keys))
             return Volume(
                 url: url,

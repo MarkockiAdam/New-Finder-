@@ -50,20 +50,25 @@ jobs:
           sudo mdutil -i on / >/dev/null 2>&1 || true
           mdimport "$demo" 2>/dev/null || true
 
-          app="$(swift build --show-bin-path)/Seek"
+          # Wrap the binary in a real .app so macOS brings its window to the front.
+          app="$PWD/Seek.app"
+          mkdir -p "$app/Contents/MacOS"
+          cp "$(swift build --show-bin-path)/Seek" "$app/Contents/MacOS/"
+          cp Support/Info.plist "$app/Contents/"
           shot() {
             local name=$1; shift
-            "$app" "$@" > "shots/$name.log" 2>&1 &
-            local pid=$!
+            open -n "$app" --stdout "$PWD/shots/$name.log" --stderr "$PWD/shots/$name.log" --args "$@"
             sleep 8
             screencapture -x "shots/$name.png"
-            kill "$pid" 2>/dev/null || true
-            sleep 1
+            pgrep -x Seek > /dev/null || echo "Seek was not running when the screenshot was taken" >> "shots/$name.log"
+            pkill -x Seek || true
+            sleep 2
           }
           shot 1-folder -folder "$demo"
           shot 2-preview -folder "$demo" -select Notes.txt -preview YES
           shot 3-search -folder "$demo" -search "kind:image"
           shot 4-home
+          cp ~/Library/Logs/DiagnosticReports/Seek* shots/ 2>/dev/null || true
 
       - name: Publish results to ci-results branch
         if: always()
