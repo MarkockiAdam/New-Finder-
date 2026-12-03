@@ -1,0 +1,20 @@
+Building for debugging...
+[0/8] Write sources
+[2/8] Write Seek-entitlement.plist
+[3/8] Write swift-version--79AA4F9932D1E87A.txt
+[4/10] Compiling SeekObjC SeekObjC.m
+[6/10] Compiling SeekCore SearchQuery.swift
+[7/10] Emitting module SeekCore
+[8/17] Emitting module Seek
+[9/19] Compiling Seek Sidebar.swift
+[10/19] Compiling Seek Spotlight.swift
+[11/19] Compiling Seek Browser.swift
+[12/19] Compiling Seek ContentView.swift
+[13/19] Compiling Seek FileItem.swift
+[14/19] Compiling Seek FileList.swift
+[15/19] Compiling Seek PreviewPane.swift
+[16/19] Compiling Seek SeekApp.swift
+[16/19] Write Objects.LinkFileList
+[17/19] Linking Seek
+[18/19] Applying Seek
+Build complete! (18.54s)

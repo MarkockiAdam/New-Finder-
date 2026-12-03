@@ -1,0 +1,40 @@
+[0/1] Planning build
+Building for debugging...
+[0/6] /Users/runner/work/New-Finder-/New-Finder-/.build/arm64-apple-macosx/debug/SeekPackageTests.derived/runner.swift
+[0/6] Write sources
+[3/8] Write swift-version--79AA4F9932D1E87A.txt
+[5/8] Compiling SeekCoreTests SearchQueryTests.swift
+[6/8] Emitting module SeekCoreTests
+[7/10] Compiling SeekPackageTests runner.swift
+[8/10] Emitting module SeekPackageTests
+[8/10] Write Objects.LinkFileList
+[9/10] Linking SeekPackageTests
+Build complete! (6.66s)
+Test Suite 'All tests' started at 2026-12-03 21:59:33.363.
+Test Suite 'All tests' passed at 2026-12-03 21:59:33.365.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite SearchQueryTests started.
+◇ Test "modified windows" started.
+◇ Test "unknown keys and kinds stay searchable" started.
+◇ Test "quotes keep spaces together" started.
+◇ Test "kind aliases" started.
+◇ Test "plain words are name terms" started.
+◇ Test "half typed filters and in alone are not a search" started.
+◇ Test size(text:min:max:) started.
+◇ Test "filters combine" started.
+◇ Passing 3 arguments text → "<2gb", min → nil, max → 2000000000 to size(text:min:max:)
+◇ Passing 3 arguments text → ">=10kb", min → 10000, max → nil to size(text:min:max:)
+◇ Passing 3 arguments text → "500", min → 500, max → nil to size(text:min:max:)
+✔ Test "modified windows" passed after 0.006 seconds.
+✔ Test "unknown keys and kinds stay searchable" passed after 0.006 seconds.
+✔ Test "kind aliases" passed after 0.006 seconds.
+✔ Test "plain words are name terms" passed after 0.006 seconds.
+✔ Test "quotes keep spaces together" passed after 0.006 seconds.
+✔ Test "half typed filters and in alone are not a search" passed after 0.006 seconds.
+✔ Test size(text:min:max:) passed after 0.006 seconds.
+✔ Test "filters combine" passed after 0.006 seconds.
+✔ Suite SearchQueryTests passed after 0.006 seconds.
+✔ Test run with 8 tests passed after 0.006 seconds.
