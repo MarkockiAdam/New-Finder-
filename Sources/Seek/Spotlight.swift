@@ -63,32 +63,20 @@ final class Spotlight {
 
     static func predicate(for search: SearchQuery) -> NSPredicate {
         // NSMetadataQuery rejects AND/OR groups holding a single predicate, so unwrap those.
-        func any(_ predicates: [NSPredicate]) -> NSPredicate {
-            predicates.count == 1 ? predicates[0] : NSCompoundPredicate(orPredicateWithSubpredicates: predicates)
+        func group(_ predicates: [NSPredicate], or: Bool) -> NSPredicate {
+            if predicates.count == 1 { return predicates[0] }
+            return or ? NSCompoundPredicate(orPredicateWithSubpredicates: predicates)
+                : NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
         }
-        var all: [NSPredicate] = search.terms.map {
-            NSPredicate(format: "%K LIKE[cd] %@", NSMetadataItemFSNameKey, "*\($0)*")
+        return group(search.spotlightConditions.map { group($0.map(nsPredicate), or: true) }, or: false)
+    }
+
+    private static func nsPredicate(_ condition: SpotlightCondition) -> NSPredicate {
+        let value: CVarArg = switch condition.value {
+        case .text(let text): text as NSString
+        case .number(let number): NSNumber(value: number)
+        case .date(let date): date as NSDate
         }
-        all += search.contentTerms.map { NSPredicate(format: "%K CONTAINS[cd] %@", "kMDItemTextContent", $0) }
-        if !search.kinds.isEmpty {
-            all.append(any(search.kinds.flatMap(\.contentTypes).map {
-                NSPredicate(format: "%K == %@", NSMetadataItemContentTypeTreeKey, $0)
-            }))
-        }
-        if !search.extensions.isEmpty {
-            all.append(any(search.extensions.map {
-                NSPredicate(format: "%K LIKE[c] %@", NSMetadataItemFSNameKey, "*.\($0)")
-            }))
-        }
-        if let min = search.minSize {
-            all.append(NSPredicate(format: "%K >= %@", NSMetadataItemFSSizeKey, NSNumber(value: min)))
-        }
-        if let max = search.maxSize {
-            all.append(NSPredicate(format: "%K <= %@", NSMetadataItemFSSizeKey, NSNumber(value: max)))
-        }
-        if let since = search.modifiedSince {
-            all.append(NSPredicate(format: "%K >= %@", NSMetadataItemFSContentChangeDateKey, since as NSDate))
-        }
-        return all.count == 1 ? all[0] : NSCompoundPredicate(andPredicateWithSubpredicates: all)
+        return NSPredicate(format: "%K \(condition.comparison.rawValue) %@", condition.attribute, value)
     }
 }

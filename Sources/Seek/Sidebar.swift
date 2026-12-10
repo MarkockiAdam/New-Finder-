@@ -1,4 +1,5 @@
 import AppKit
+import SeekCore
 import SwiftUI
 
 struct Sidebar: View {
@@ -77,8 +78,7 @@ struct Volume: Identifiable {
             .volumeLocalizedNameKey, .volumeAvailableCapacityForImportantUsageKey, .volumeIsInternalKey, .volumeIsEjectableKey,
         ]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
-        // macOS mounts its own internals (Cryptexes, Preboot) under /System/Volumes; they aren't the user's disks.
-        return urls.filter { !$0.path.hasPrefix("/System/Volumes/") }.map { url in
+        return urls.filter { Paths.isUserVolume($0.path) }.map { url in
             let values = try? url.resourceValues(forKeys: Set(keys))
             return Volume(
                 url: url,

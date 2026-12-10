@@ -1,23 +1,7 @@
 import Foundation
+import SeekCore
 
-/// One row in the list: a file or folder, from a directory listing or a Spotlight result.
-struct FileItem: Identifiable, Hashable {
-    let url: URL
-    let name: String
-    /// Navigable folder. Packages such as apps count as files: they open instead.
-    let isFolder: Bool
-    /// Bytes, or -1 for folders and packages so they sort together.
-    let size: Int64
-    let modified: Date
-    let kind: String
-
-    /// The path, not the URL: folder URLs may or may not end in "/", paths never do.
-    var id: String { url.path }
-
-    var sizeText: String { size < 0 ? "—" : size.formatted(.byteCount(style: .file)) }
-    var parentPath: String { url.deletingLastPathComponent().path }
-}
-
+/// Building rows from the file system and from Spotlight, which only exist on macOS.
 extension FileItem {
     static let resourceKeys: [URLResourceKey] = [
         .isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey, .localizedTypeDescriptionKey,

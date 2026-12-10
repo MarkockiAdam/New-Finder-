@@ -1,4 +1,5 @@
 import AppKit
+import SeekCore
 import SwiftUI
 
 struct FileList: View {
@@ -97,7 +98,7 @@ private struct NameCell: View {
                 Text(item.name).lineLimit(1)
                 if showsLocation {
                     // Search results come from everywhere, so say where each one lives.
-                    Text(item.parentPath.replacingOccurrences(of: URL.homeDirectory.path, with: "~"))
+                    Text(Paths.abbreviatingHome(item.parentPath, home: URL.homeDirectory.path))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -137,11 +138,7 @@ private struct PathBar: View {
     }
 
     private var ancestors: [URL] {
-        var urls = [browser.folder]
-        while let first = urls.first, first.pathComponents.count > 1 {
-            urls.insert(first.deletingLastPathComponent(), at: 0)
-        }
-        return urls
+        Paths.ancestors(of: browser.folder.path).map { URL(filePath: $0) }
     }
 
     private var folderStatus: String {

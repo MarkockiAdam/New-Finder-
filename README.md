@@ -77,7 +77,9 @@ Example: `invoice kind:pdf modified:3m`
 
 ## How it's built
 
-- `Sources/SeekCore`: the search filter parser. Plain Swift, fully tested.
+- `Sources/SeekCore`: every decision that doesn't need macOS, fully tested (also on Linux):
+  search filters and how they become a Spotlight query, back/forward history, file ordering,
+  "Show in Finder" targets, new-folder names, rename rules, the path bar.
 - `Sources/Seek`: the SwiftUI app.
   - `Browser`: one window's state and actions.
   - `Spotlight`: live search.

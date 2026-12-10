@@ -16,8 +16,7 @@ final class Browser {
     private(set) var isGathering = false
     private(set) var loadError: String?
     private(set) var freeSpace: Int64?
-    private var back: [URL] = []
-    private var forward: [URL] = []
+    private var history = History<URL>()
 
     var selection = Set<FileItem.ID>()
     var showPreview = false
@@ -61,14 +60,13 @@ final class Browser {
 
     /// Folders first, then the chosen column order.
     var items: [FileItem] {
-        let sorted = (isSearching ? searchResults : folderItems).sorted(using: sortOrder)
-        return sorted.filter(\.isFolder) + sorted.filter { !$0.isFolder }
+        FileItem.arrange(isSearching ? searchResults : folderItems, by: sortOrder)
     }
 
     var selectedItems: [FileItem] { items.filter { selection.contains($0.id) } }
     var folderName: String { FileManager.default.displayName(atPath: folder.path) }
-    var canGoBack: Bool { !back.isEmpty }
-    var canGoForward: Bool { !forward.isEmpty }
+    var canGoBack: Bool { history.canGoBack }
+    var canGoForward: Bool { history.canGoForward }
 
     func reload() {
         do {
@@ -104,41 +102,30 @@ final class Browser {
 
     func go(to url: URL) {
         guard url.path != folder.path else { return }
-        back.append(folder)
-        forward.removeAll()
+        history.leave(folder)
         show(url)
     }
 
     func goBack() {
-        guard let url = back.popLast() else { return }
-        forward.append(folder)
-        show(url)
+        if let url = history.goBack(from: folder) { show(url) }
     }
 
     func goForward() {
-        guard let url = forward.popLast() else { return }
-        back.append(folder)
-        show(url)
+        if let url = history.goForward(from: folder) { show(url) }
     }
 
     func goUp() {
-        let child = folder
-        guard child.pathComponents.count > 1 else { return }
-        go(to: child.deletingLastPathComponent())
-        selection = [child.path]  // land on the folder you came from, like Finder
+        let child = folder.path
+        guard child != "/" else { return }
+        go(to: URL(filePath: Paths.parent(of: child)))
+        selection = [child]  // land on the folder you came from, like Finder
     }
 
     /// Accepts "~/Downloads", a folder, or a file (which opens its folder and selects it).
     func goTo(path: String) -> Bool {
         let url = URL(filePath: NSString(string: path.trimmingCharacters(in: .whitespaces)).expandingTildeInPath)
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return false }
-        if isDirectory.boolValue {
-            go(to: url)
-        } else {
-            go(to: url.deletingLastPathComponent())
-            selection = [url.path]
-        }
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        reveal([url])
         return true
     }
 
@@ -164,13 +151,10 @@ final class Browser {
 
     /// Opens a folder, or the folder holding these files with them selected. "Show in Finder" from other apps lands here.
     func reveal(_ urls: [URL]) {
-        guard let first = urls.first else { return }
-        if urls.count == 1, FileItem(url: first).isFolder {
-            go(to: first)
-        } else {
-            go(to: first.deletingLastPathComponent())
-            selection = Set(urls.map(\.path))
-        }
+        let isFolder = { (path: String) in FileItem(url: URL(filePath: path)).isFolder }
+        guard let target = Paths.revealTarget(for: urls.map(\.path), isFolder: isFolder) else { return }
+        go(to: URL(filePath: target.folder))
+        selection = target.selection
     }
 
     /// Always the real Finder: the system "reveal" call would come straight back to Seek when Seek is the default.
@@ -211,12 +195,10 @@ final class Browser {
 
     func newFolder() {
         searchText = ""
-        var url = folder.appending(path: "untitled folder")
-        var number = 2
-        while FileManager.default.fileExists(atPath: url.path) {
-            url = folder.appending(path: "untitled folder \(number)")
-            number += 1
-        }
+        let parent = folder
+        let url = parent.appending(path: Paths.untitledFolderName {
+            FileManager.default.fileExists(atPath: parent.appending(path: $0).path)
+        })
         guard perform({ try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false) })
         else { return }
         selection = [url.path]
@@ -234,8 +216,8 @@ final class Browser {
         renaming = nil
         let name = renameDraft.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, name != item.name else { return }
-        guard !name.contains("/") else {
-            alert = "A name can’t contain “/”."
+        if let problem = Paths.renameProblem(name) {
+            alert = problem
             return
         }
         let target = item.url.deletingLastPathComponent().appending(path: name)

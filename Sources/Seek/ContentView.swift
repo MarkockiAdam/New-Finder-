@@ -1,4 +1,5 @@
 import AppKit
+import SeekCore
 import SwiftUI
 
 struct ContentView: View {

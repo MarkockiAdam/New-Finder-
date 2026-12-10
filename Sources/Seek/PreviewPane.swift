@@ -1,4 +1,5 @@
 import QuickLookUI
+import SeekCore
 import SwiftUI
 
 struct PreviewPane: View {
