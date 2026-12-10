@@ -20,6 +20,12 @@ Run the tests:
 swift test
 ```
 
+Without a Mac, test the search engine on Linux with Docker:
+
+```bash
+docker run --rm -v "$PWD":/src -w /src mirror.gcr.io/library/swift:6.1-noble swift test --scratch-path /tmp/build
+```
+
 **Tip:** to search and open every folder, give Seek Full Disk Access.
 Go to **System Settings → Privacy & Security → Full Disk Access**.
 
