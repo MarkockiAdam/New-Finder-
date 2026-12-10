@@ -57,7 +57,7 @@ struct FileList: View {
                     browser.openInTerminal(item.isFolder ? item.url : item.url.deletingLastPathComponent())
                 }
             }
-            Button("Show in Finder") { browser.reveal(ids) }
+            Button("Show in Finder") { browser.showInFinder(ids) }
             Button("Copy Path") { browser.copyPaths(ids) }
             Divider()
             if ids.count == 1 {

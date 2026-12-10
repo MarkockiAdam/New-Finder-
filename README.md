@@ -23,6 +23,17 @@ swift test
 **Tip:** to search and open every folder, give Seek Full Disk Access.
 Go to **System Settings → Privacy & Security → Full Disk Access**.
 
+## Make Seek your file browser
+
+Open **Seek → Settings** (**⌘,**):
+
+- **Use Seek as the default file browser.** "Show in Finder" in other apps opens Seek. So does opening a folder.
+- **Quit Finder while Seek is open.** Finder closes when Seek opens and comes back when Seek quits.
+  Your desktop icons hide while Finder is closed.
+
+Both switch back off in one click.
+Finder's Dock icon always stays: macOS doesn't allow removing it without turning off System Integrity Protection.
+
 ## Search
 
 Press **⌘F** and type. Seek searches every indexed disk on your Mac with Spotlight.

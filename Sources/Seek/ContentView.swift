@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var browser = Browser()
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         NavigationSplitView {
@@ -35,6 +36,10 @@ struct ContentView: View {
             }
         }
         .focusedSceneValue(\.browser, browser)
+        .onAppear {
+            MacIntegration.browser = browser
+            if UserDefaults.standard.bool(forKey: "settings") { openSettings() }  // CI screenshots the Settings window
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             browser.reload()  // pick up changes made in other apps
         }

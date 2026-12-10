@@ -46,6 +46,8 @@ final class Browser {
         if let name = launch.string(forKey: "select") { selection = [folder.appending(path: name).path] }
         showPreview = launch.bool(forKey: "preview")
         searchText = launch.string(forKey: "search") ?? ""  // @Observable runs didSet even here, starting the search
+        reveal(MacIntegration.pendingReveal)  // files another app asked us to show before this window existed
+        MacIntegration.pendingReveal = []
     }
 
     // MARK: What the list shows
@@ -160,8 +162,23 @@ final class Browser {
 
     func openSelection() { open(selection) }
 
-    func reveal(_ ids: Set<FileItem.ID>) {
-        NSWorkspace.shared.activateFileViewerSelecting(ids.map { URL(filePath: $0) })
+    /// Opens a folder, or the folder holding these files with them selected. "Show in Finder" from other apps lands here.
+    func reveal(_ urls: [URL]) {
+        guard let first = urls.first else { return }
+        if urls.count == 1, FileItem(url: first).isFolder {
+            go(to: first)
+        } else {
+            go(to: first.deletingLastPathComponent())
+            selection = Set(urls.map(\.path))
+        }
+    }
+
+    /// Always the real Finder: the system "reveal" call would come straight back to Seek when Seek is the default.
+    /// shortcut: opens the enclosing folders without selecting the items; script Finder if people want the selection.
+    func showInFinder(_ ids: Set<FileItem.ID>) {
+        let folders = Set(ids.map { URL(filePath: $0).deletingLastPathComponent() })
+        NSWorkspace.shared.open(Array(folders), withApplicationAt: MacIntegration.finderURL,
+                                configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
     }
 
     func openInTerminal(_ url: URL) {

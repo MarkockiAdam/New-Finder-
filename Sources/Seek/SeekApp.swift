@@ -14,6 +14,10 @@ struct SeekApp: App {
             SidebarCommands()
             BrowserCommands()
         }
+
+        Settings {
+            SettingsView()
+        }
     }
 }
 
@@ -22,6 +26,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        if UserDefaults.standard.bool(forKey: MacIntegration.quitFinderKey) { MacIntegration.quitFinder() }
+        if UserDefaults.standard.bool(forKey: "makeDefaultBrowser") {  // CI flips the Settings switch this way
+            Task {
+                do { try await MacIntegration.setDefaultBrowser(true) } catch { print("makeDefaultBrowser failed: \(error)") }
+            }
+        }
+    }
+
+    /// Finder quit for Seek comes back with Seek's exit, so the desktop is never left empty.
+    func applicationWillTerminate(_ notification: Notification) {
+        if UserDefaults.standard.bool(forKey: MacIntegration.quitFinderKey) { MacIntegration.launchFinder() }
+    }
+
+    /// Folders opened from other apps, and their "Show in Finder" once Seek is the default file browser.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MacIntegration.reveal(urls)
     }
 }
 
